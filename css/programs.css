@@ -98,3 +98,30 @@
   flex: 1;
   min-width: 0;
 }
+
+
+.programs__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-ml, 20px);
+}
+
+@media (max-width: 960px) {
+  .programs__tab {
+    font-size: 18px;
+    min-height: 50px;
+  }
+
+  .programs__details {
+    flex-direction: column;
+  }
+
+  .programs__aside {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .programs__menu {
+    width: 100%;
+  }
+}

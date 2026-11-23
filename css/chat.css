@@ -80,3 +80,14 @@
 .chat__socials {
   display: none;
 }
+
+@media (max-width: 1280px) {
+  .chat {
+    position: static;
+    width: 100%;
+    max-width: var(--container-width, 1180px);
+    margin: var(--space-l, 32px) auto 0;
+    padding: 0 var(--space-m, 16px);
+    align-items: flex-end;
+  }
+}

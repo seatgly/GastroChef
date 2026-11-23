@@ -31,16 +31,20 @@
 }
 
 .header__nav {
-  padding: 12px 32px;
-  border-radius: 999px;
+  padding: 12px 24px;
+  border-radius: 28px;
   background-color: var(--color-surface, #f5faff);
   box-shadow: var(--shadow-m, 0 0 30px rgba(86, 86, 86, 0.25));
+  max-width: 100%;
 }
+
 
 .header__list {
   display: flex;
-  gap: var(--space-l, 32px);
+  flex-wrap: wrap;
+  gap: var(--space-s, 8px) var(--space-l, 32px);
 }
+
 
 .header__link {
   font-size: 14px;

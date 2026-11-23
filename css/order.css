@@ -104,3 +104,17 @@
   letter-spacing: 0.025em;
   text-transform: uppercase;
 }
+
+@media (max-width: 960px) {
+  .order-faq {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-xl, 50px);
+  }
+
+  .order,
+  .faq {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+}

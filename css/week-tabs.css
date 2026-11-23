@@ -1,10 +1,12 @@
 .week-tabs {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 8px 12px;
   min-height: 55px;
   margin-bottom: 20px;
-  padding: 0 50px;
+  padding: 12px 50px;
   border-radius: var(--radius-card, 30px);
   background-color: var(--color-surface, #f5faff);
   box-shadow: var(--shadow-l, 0 0 40px rgba(86, 86, 86, 0.3));
@@ -25,4 +27,13 @@
 .week-tabs__button:hover,
 .week-tabs__button--active {
   color: var(--color-accent, #247d37);
+}
+@media (max-width: 600px) {
+  .week-tabs {
+    padding: 12px 20px;
+  }
+
+  .week-tabs__button {
+    font-size: 18px;
+  }
 }
