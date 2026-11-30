@@ -36,7 +36,7 @@
   color: var(--color-bg, #f5faff);
   text-align: center;
   cursor: pointer;
-
+  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 
