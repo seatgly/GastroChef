@@ -56,3 +56,19 @@
   font-weight: 300;
   line-height: 22px;
 }
+
+@media (max-width: 600px) {
+  .meal-plan {
+    gap: var(--space-l, 32px);
+    padding: 24px 20px;
+  }
+
+  .meal-plan__item {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .meal-plan__head {
+    flex: 1 1 100%;
+  }
+}

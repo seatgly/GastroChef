@@ -31,3 +31,9 @@
   height: 45px;
   object-fit: contain;
 }
+
+@media (max-width: 1360px) {
+  .filters {
+    display: none;
+  }
+}

@@ -24,6 +24,7 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 22px;
+  transition: color 0.2s ease;
 }
 
 .footer__link:hover {
@@ -67,4 +68,17 @@
 }
 .footer__side .footer__list {
   max-width: 196px;
+}
+
+@media (max-width: 800px) {
+  .footer__inner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .footer__side {
+    align-items: center;
+    text-align: center;
+  }
 }

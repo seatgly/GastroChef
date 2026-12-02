@@ -7,9 +7,11 @@
 }
 
 .hero__content {
+  width: 100%;
   max-width: 480px;
-  flex-shrink: 0;
+  min-width: 0;
 }
+
 
 .hero__title {
   max-width: 480px;
@@ -53,4 +55,23 @@
   min-width: 0;
   max-width: 100%;
   height: auto;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: auto;
+    padding-top: var(--space-l, 32px);
+  }
+
+  .hero__title {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+
+  .hero__order {
+    flex-wrap: wrap;
+    gap: var(--space-m, 16px);
+  }
 }
