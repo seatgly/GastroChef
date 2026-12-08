@@ -155,3 +155,33 @@ if (programButtons.length > 0 && programTitle && programCalories && programText)
   // Синхронизируем DOM при загрузке страницы.
   renderProgram();
 }
+
+/*  «Часто задаваемые вопросы» (FAQ) */
+
+const faqButtons = document.querySelectorAll('.faq__button');
+
+if (faqButtons.length > 0) {
+  faqButtons.forEach((button) => {
+    const item = button.closest('.faq__item');
+    const answer = item ? item.querySelector('.faq__answer') : null;
+
+    if (!answer) return;
+
+    // Начальное состояние читаем из разметки, чтобы данные и DOM не расходились.
+    let isExpanded = button.getAttribute('aria-expanded') === 'true';
+
+    // Одна функция переносит состояние в DOM: класс кнопки, ARIA-атрибут и видимость ответа.
+    const renderFaqItem = () => {
+      button.classList.toggle('faq__button--active', isExpanded);
+      button.setAttribute('aria-expanded', String(isExpanded));
+      answer.hidden = !isExpanded;
+    };
+
+    button.addEventListener('click', () => {
+      isExpanded = !isExpanded;
+      renderFaqItem();
+    });
+
+    renderFaqItem();
+  });
+}
