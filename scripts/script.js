@@ -172,6 +172,7 @@ if (faqButtons.length > 0) {
 
     // Одна функция переносит состояние в DOM: класс кнопки, ARIA-атрибут и видимость ответа.
     const renderFaqItem = () => {
+      item.classList.toggle('faq__item--active', isExpanded);
       button.classList.toggle('faq__button--active', isExpanded);
       button.setAttribute('aria-expanded', String(isExpanded));
       answer.hidden = !isExpanded;

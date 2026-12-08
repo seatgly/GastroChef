@@ -15,6 +15,19 @@
   gap: var(--space-ml, 20px);
 }
 
+.faq__item {
+  border-radius: 20px;
+  background-color: var(--color-surface, #f5faff);
+  box-shadow: var(--shadow-s, 0 0 20px rgba(86, 86, 86, 0.2));
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.faq__item:hover,
+.faq__item--active {
+  background-color: #64d370;
+  box-shadow: var(--shadow-m, 0 0 30px rgba(86, 86, 86, 0.25));
+}
+
 .faq__button {
   position: relative;
   display: block;
@@ -22,9 +35,8 @@
   min-height: 40px;
   padding: 10px 48px 10px 16px;
   border: 0;
-  border-radius: var(--radius-pill, 190px);
-  background-color: var(--color-surface, #f5faff);
-  box-shadow: var(--shadow-s, 0 0 20px rgba(86, 86, 86, 0.2));
+  border-radius: 20px;
+  background-color: transparent;
   font-family: var(--font-main, Arial, sans-serif);
   font-size: 16px;
   font-weight: 400;
@@ -32,8 +44,14 @@
   color: var(--color-text, #020202);
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 0.2s ease, color 0.2s ease;
+  transition: color 0.2s ease;
 }
+
+.faq__button:focus-visible {
+  outline: 2px solid var(--color-accent, #247d37);
+  outline-offset: 2px;
+}
+
 
 .faq__button::after {
   content: "";
@@ -45,10 +63,26 @@
   border-top: 2px solid currentColor;
   border-right: 2px solid currentColor;
   transform: translateY(-50%) rotate(45deg);
+  transition: transform 0.2s ease;
 }
 
-.faq__button:hover {
-  box-shadow: var(--shadow-m, 0 0 30px rgba(86, 86, 86, 0.25));
-  color: var(--color-accent, #247d37);
+.faq__item:hover .faq__button,
+.faq__button--active {
+  color: #ffffff;
+}
+
+.faq__button--active::after {
+  transform: translateY(-50%) rotate(135deg);
+}
+
+.faq__answer {
+  padding: 4px 48px 16px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #ffffff;
+}
+
+.faq__answer[hidden] {
+  display: none;
 }
 
