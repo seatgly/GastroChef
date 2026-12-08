@@ -5,10 +5,14 @@
 
 .programs__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-ml, 20px);
 }
 
 .programs__tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1;
   min-height: 62px;
   padding: 0 var(--space-m, 16px);
@@ -19,9 +23,11 @@
   font-size: 25px;
   font-weight: 400;
   color: var(--color-text, #020202);
+  text-align: center;
   cursor: pointer;
   transition: box-shadow 0.2s ease;
 }
+
 
 .programs__tab:hover {
   box-shadow: var(--shadow-s, 0 0 20px rgba(86, 86, 86, 0.2));
