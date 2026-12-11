@@ -24,7 +24,7 @@
 
 .faq__item:hover,
 .faq__item--active {
-  background-color: #64d370;
+  background-color: var(--color-accent, #247d37);
   box-shadow: var(--shadow-m, 0 0 30px rgba(86, 86, 86, 0.25));
 }
 
