@@ -34,6 +34,16 @@
 
 @media (max-width: 1360px) {
   .filters {
-    display: none;
+    position: static;
+    max-width: var(--container-width, 1180px);
+    margin: var(--space-m, 16px) auto 0;
+    padding: 0 var(--space-m, 16px);
+  }
+
+  .filters__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-m, 16px);
   }
 }

@@ -17,10 +17,12 @@
   width: 60px;
   text-align: right;
   text-decoration: line-through;
+  white-space: nowrap;
 }
 .price-list__old--plain {
   text-decoration: none;
 }
 .price-list__new {
   margin-left: 28px;
+  white-space: nowrap;
 }
