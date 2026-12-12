@@ -131,35 +131,22 @@
 
         </div>
 
-        <section class="benefits">
-            <h2 class="visually-hidden">Преимущества</h2>
+        <section class="benefits" aria-labelledby="benefits-title">
+            <h2 class="visually-hidden" id="benefits-title">Преимущества</h2>
+             <div class="benefits__status" aria-live="polite">
+                <p data-benefits-status></p>
+                <button type="button" data-benefits-retry hidden>Попробовать снова</button>
+            </div>
             <ul class="benefits__list">
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/package.png" alt="">
-                    <h3 class="benefits__text">Бережем природу. Эко-тара и приборы</h3>
-                </li>
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/dish.png" alt="">
-                    <h3 class="benefits__text">28 дней без повторения, более 300 блюд!</h3>
-                </li>
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/free.png" alt="">
-                    <h3 class="benefits__text">Бесплатно заменяем блюда и ингредиенты.</h3>
-                </li>
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/night.png" alt="">
-                    <h3 class="benefits__text">Готовим ночью, упаковываем и отправляем Вам!</h3>
-                </li>
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/delivery.png" alt="">
-                    <h3 class="benefits__text">Ежедневная и удобная доставка с 6:00 до 10:00</h3>
-                </li>
-                <li class="benefits__item">
-                    <img class="benefits__icon" src="assets/images/icons/energy.png" alt="">
-                    <h3 class="benefits__text">Сохраняем вашу энергию и до 14 часов в неделю освобождая от готовки!</h3>
-                </li>
+                 <template id="benefit-card-template">
 
-            </ul>
+                    <li class="benefits__item">
+                        <img class="benefits__icon" src="" alt="">
+                        <h3 class="benefits__text"></h3>
+                    </li>
+                        
+                </template>
+           </ul>
         
         </section>
 
@@ -309,20 +296,21 @@
         </section>
 
         <div class="order-faq container">
-
             <section class="order" aria-label="Оформление заказа" id="order">
                 <h2 class="order__title">Оформить заказ</h2>
                 <p class="order__text">Обсудите все детали заказа по телефону или сами укажите все подробности онлайн</p>
-                <form class="form" action="#" method="POST">
+                <form class="form" action="#" method="POST" novalidate data-order-form>
                     
                     <div class="form__field">
                         <label class="form__label" for="user_name">Имя</label>
-                        <input class="form__input" type="text" id="user_name" name="username" placeholder="Иван" autocomplete="name" required>
+                        <input class="form__input" type="text" id="user_name" name="username" placeholder="Иван" autocomplete="name" minlength="2" required aria-describedby="error-username">
+                        <span class="form__error" id="error-username" aria-live="polite"></span>
                     </div>
 
-                    <div class="form__phone">
+                    <div class="form__field">
                         <label class="form__label" for="user_phone">Номер телефона</label>
-                        <input class="form__input" type="tel" id="user_phone" name="phone" placeholder="097214063 2" autocomplete="tel" required>
+                        <input class="form__input" type="tel" id="user_phone" name="phone" placeholder="+38 (097) 214-06-32" autocomplete="tel" pattern="^\+?[0-9\s\-\(\)]{10,18}$" required aria-describedby="error-phone">
+                        <span class="form__error" id="error-phone" aria-live="polite"></span>
                     </div>
 
                     <fieldset class="form__options">
@@ -333,9 +321,10 @@
                         </div>
 
                         <div class="form__option">
-                            <input class="form__checkbox" type="checkbox" id="agreement_option" name="agreement" value="accepted" required>
+                            <input class="form__checkbox" type="checkbox" id="agreement_option" name="agreement" value="accepted" required aria-describedby="error-agreement">
                             <label for="agreement_option">Согласен с условиями сотрудничества</label>
                         </div>
+                        <span class="form__error" id="error-agreement" aria-live="polite"></span>
                     </fieldset>
 
                     <button class="btn btn--outline form__button" type="submit" name="order_type" value="phone">Заказ по телефону</button>
@@ -344,7 +333,11 @@
 
                 </form>
 
+                <div class="form__result" data-order-result hidden aria-live="polite"></div>
             </section>
+
+
+
 
             <section class="faq" aria-label="Часто задаваемые вопросы">
                 <h2 class="faq__title">Часто задаваемые вопросы</h2>
