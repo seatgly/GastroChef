@@ -186,3 +186,56 @@ if (faqButtons.length > 0) {
     renderFaqItem();
   });
 }
+
+/* Преимущества */
+
+
+const BENEFITS_URL = 'data/advantages.json';
+
+const fetchBenefits = async () => {
+  const response = await fetch(BENEFITS_URL);
+
+  if (!response.ok) {
+    throw new Error(`Ошибка сервера: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+};
+
+const benefitsList = document.querySelector('[data-benefits-list]');
+const benefitsStatus = document.querySelector('[data-benefits-status]');
+const benefitsRetry = document.querySelector('[data-benefits-retry]');
+const benefitTemplate = document.querySelector('#benefit-card-template');
+
+if (benefitsList && benefitsStatus && benefitsRetry && benefitTemplate) {
+  const createBenefitCard = (benefit) => {
+    const card = benefitTemplate.content.firstElementChild.cloneNode(true);
+
+    card.querySelector('.benefits__icon').src = benefit.icon;
+    card.querySelector('.benefits__text').textContent = benefit.title;
+
+    return card;
+  };
+
+  const loadBenefits = async () => {
+    benefitsList.setAttribute('aria-busy', 'true');
+    benefitsStatus.textContent = 'Загружаем преимущества…';
+    benefitsRetry.hidden = true;
+
+    try {
+      const benefits = await fetchBenefits();
+
+      benefitsList.replaceChildren(...benefits.map(createBenefitCard));
+      benefitsStatus.textContent = benefits.length === 0 ? 'Список преимуществ пока пуст' : '';
+    } catch (error) {
+      console.error('Не удалось загрузить преимущества:', error);
+      benefitsStatus.textContent = 'Не удалось загрузить преимущества. Проверьте соединение и попробуйте еще раз.';
+      benefitsRetry.hidden = false;
+    } finally {
+      benefitsList.removeAttribute('aria-busy');
+    }
+  };
+
+  benefitsRetry.addEventListener('click', loadBenefits);
+  loadBenefits();
+}
