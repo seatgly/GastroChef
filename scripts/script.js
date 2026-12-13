@@ -186,3 +186,219 @@ if (faqButtons.length > 0) {
     renderFaqItem();
   });
 }
+
+/* Преимущества */
+
+
+const BENEFITS_URL = 'data/advantages.json';
+
+const fetchBenefits = async () => {
+  const response = await fetch(BENEFITS_URL);
+
+  if (!response.ok) {
+    throw new Error(`Ошибка сервера: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+};
+
+const benefitsList = document.querySelector('[data-benefits-list]');
+const benefitsStatus = document.querySelector('[data-benefits-status]');
+const benefitsRetry = document.querySelector('[data-benefits-retry]');
+const benefitTemplate = document.querySelector('#benefit-card-template');
+
+if (benefitsList && benefitsStatus && benefitsRetry && benefitTemplate) {
+  const createBenefitCard = (benefit) => {
+    const card = benefitTemplate.content.firstElementChild.cloneNode(true);
+
+    card.querySelector('.benefits__icon').src = benefit.icon;
+    card.querySelector('.benefits__text').textContent = benefit.title;
+
+    return card;
+  };
+
+  const loadBenefits = async () => {
+    benefitsList.setAttribute('aria-busy', 'true');
+    benefitsStatus.textContent = 'Загружаем преимущества…';
+    benefitsRetry.hidden = true;
+
+    try {
+      const benefits = await fetchBenefits();
+
+      benefitsList.replaceChildren(...benefits.map(createBenefitCard));
+      benefitsStatus.textContent = benefits.length === 0 ? 'Список преимуществ пока пуст' : '';
+    } catch (error) {
+      console.error('Не удалось загрузить преимущества:', error);
+      benefitsStatus.textContent = 'Не удалось загрузить преимущества. Проверьте соединение и попробуйте еще раз.';
+      benefitsRetry.hidden = false;
+    } finally {
+      benefitsList.removeAttribute('aria-busy');
+    }
+  };
+
+  benefitsRetry.addEventListener('click', loadBenefits);
+  loadBenefits();
+}
+
+/*  Валидация и отправка формы «Оформить заказ» */
+
+
+const pluralize = (count, [one, few, many]) => {
+  const lastTwo = count % 100;
+  const last = count % 10;
+
+  if (lastTwo >= 11 && lastTwo <= 14) {
+    return many;
+  }
+
+  if (last === 1) {
+    return one;
+  }
+
+  return last >= 2 && last <= 4 ? few : many;
+};
+
+const SYMBOL_FORMS = ['символ', 'символа', 'символов'];
+
+const getErrorMessage = (field) => {
+  const { validity } = field;
+
+  if (validity.valid) {
+    return '';
+  }
+
+  if (validity.valueMissing) {
+    if (field.type === 'checkbox') {
+      return 'Необходимо согласиться с условиями сотрудничества';
+    }
+
+    return 'Заполните это поле';
+  }
+
+  if (validity.tooShort) {
+    return `Минимум ${field.minLength} ${pluralize(field.minLength, SYMBOL_FORMS)}, сейчас ${field.value.length}`;
+  }
+
+  if (validity.patternMismatch) {
+    return field.dataset.patternMessage || 'Значение не подходит по формату';
+  }
+
+  // customError: сообщение задано через setCustomValidity()
+  return field.validationMessage;
+};
+
+const validateField = (field) => {
+  const message = getErrorMessage(field);
+  const error = field.closest('[data-field]')?.querySelector('[data-error]');
+
+  if (error) {
+    error.textContent = message;
+  }
+
+  if (message) {
+    field.setAttribute('aria-invalid', 'true');
+  } else {
+    field.removeAttribute('aria-invalid');
+  }
+
+  return message === '';
+};
+
+const validateForm = (form) => {
+  let firstInvalid = null;
+
+  Array.from(form.elements).forEach((field) => {
+    if (!field.willValidate) {
+      return;
+    }
+
+    if (!validateField(field) && !firstInvalid) {
+      firstInvalid = field;
+    }
+  });
+
+  return firstInvalid;
+};
+
+const enableLiveValidation = (form) => {
+  const revalidate = (event) => {
+    const field = event.target;
+
+    if (field.willValidate && field.getAttribute('aria-invalid') === 'true') {
+      validateField(field);
+    }
+  };
+
+  form.addEventListener('input', revalidate);
+  form.addEventListener('change', revalidate);
+};
+
+const orderForm = document.querySelector('[data-order-form]');
+const orderPreview = document.querySelector('[data-order-preview]');
+const orderJson = document.querySelector('[data-order-json]');
+
+if (orderForm && orderPreview && orderJson) {
+  const { username, phone } = orderForm.elements;
+  const status = orderForm.querySelector('[data-form-status]');
+
+  // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity()
+  const checkCustomRules = () => {
+    const normalizedName = username.value.trim().toLowerCase();
+    const forbiddenNames = ['тест', 'test', 'admin', 'админ'];
+
+    if (username.value !== '' && normalizedName.length < 2) {
+      username.setCustomValidity('Имя не может состоять только из пробелов');
+    } else if (forbiddenNames.includes(normalizedName)) {
+      username.setCustomValidity('Укажите настоящее имя');
+      
+    } else {
+      username.setCustomValidity('');
+    }
+
+    const trimmedPhone = phone.value.trim();
+    const digitsOnly = trimmedPhone.replace(/\D/g, '');
+
+    if (phone.value !== '' && trimmedPhone === '') {
+      phone.setCustomValidity('Заполните это поле');
+    } else if (trimmedPhone !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+      phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
+    } else {
+      phone.setCustomValidity('');
+    }
+  };
+
+  const collectOrder = (submitter) => {
+    const formData = new FormData(orderForm);
+
+    return {
+      username: String(formData.get('username') || '').trim(),
+      phone: String(formData.get('phone') || '').trim(),
+      discount: formData.has('discount'),
+      agreement: formData.has('agreement'),
+      orderType: submitter ? submitter.value : 'online',
+    };
+  };
+
+  orderForm.addEventListener('input', checkCustomRules);
+  enableLiveValidation(orderForm);
+
+  orderForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    checkCustomRules();
+
+    const firstInvalid = validateForm(orderForm);
+
+    if (firstInvalid) {
+      if (status) status.textContent = '';
+      orderPreview.hidden = true;
+      firstInvalid.focus();
+      return;
+    }
+
+    orderJson.textContent = JSON.stringify(collectOrder(event.submitter), null, 2);
+    orderPreview.hidden = false;
+    if (status) {
+      status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+    }
+  });
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "eco",
+    "title": "Бережем природу. Эко-тара и приборы",
+    "icon": "assets/images/icons/package.png"
+  },
+  {
+    "id": "variety",
+    "title": "28 дней без повторения, более 300 блюд!",
+    "icon": "assets/images/icons/dish.png"
+  },
+  {
+    "id": "replace",
+    "title": "Бесплатно заменяем блюда и ингредиенты.",
+    "icon": "assets/images/icons/free.png"
+  },
+  {
+    "id": "fresh",
+    "title": "Готовим ночью, упаковываем и отправляем Вам!",
+    "icon": "assets/images/icons/night.png"
+  },
+    {
+    "id": "delivery",
+    "title": "Ежедневная и удобная доставка с 6:00 до 10:00",
+    "icon": "assets/images/icons/delivery.png"
+  },
+  {
+    "id": "time",
+    "title": "Сохраняем вашу энергию и до 14 часов в неделю освобождая от готовки!",
+    "icon": "assets/images/icons/energy.png"
+  }
+]
