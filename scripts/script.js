@@ -239,3 +239,162 @@ if (benefitsList && benefitsStatus && benefitsRetry && benefitTemplate) {
   benefitsRetry.addEventListener('click', loadBenefits);
   loadBenefits();
 }
+
+/*  Валидация и отправка формы «Оформить заказ» */
+
+
+const pluralize = (count, [one, few, many]) => {
+  const lastTwo = count % 100;
+  const last = count % 10;
+
+  if (lastTwo >= 11 && lastTwo <= 14) {
+    return many;
+  }
+
+  if (last === 1) {
+    return one;
+  }
+
+  return last >= 2 && last <= 4 ? few : many;
+};
+
+const SYMBOL_FORMS = ['символ', 'символа', 'символов'];
+
+const getErrorMessage = (field) => {
+  const { validity } = field;
+
+  if (validity.valid) {
+    return '';
+  }
+
+  if (validity.valueMissing) {
+    if (field.type === 'checkbox') {
+      return 'Необходимо согласиться с условиями сотрудничества';
+    }
+
+    return 'Заполните это поле';
+  }
+
+  if (validity.tooShort) {
+    return `Минимум ${field.minLength} ${pluralize(field.minLength, SYMBOL_FORMS)}, сейчас ${field.value.length}`;
+  }
+
+  if (validity.patternMismatch) {
+    return field.dataset.patternMessage || 'Значение не подходит по формату';
+  }
+
+  // customError: сообщение задано через setCustomValidity()
+  return field.validationMessage;
+};
+
+const validateField = (field) => {
+  const message = getErrorMessage(field);
+  const error = field.closest('[data-field]')?.querySelector('[data-error]');
+
+  if (error) {
+    error.textContent = message;
+  }
+
+  if (message) {
+    field.setAttribute('aria-invalid', 'true');
+  } else {
+    field.removeAttribute('aria-invalid');
+  }
+
+  return message === '';
+};
+
+const validateForm = (form) => {
+  let firstInvalid = null;
+
+  Array.from(form.elements).forEach((field) => {
+    if (!field.willValidate) {
+      return;
+    }
+
+    if (!validateField(field) && !firstInvalid) {
+      firstInvalid = field;
+    }
+  });
+
+  return firstInvalid;
+};
+
+const enableLiveValidation = (form) => {
+  const revalidate = (event) => {
+    const field = event.target;
+
+    if (field.willValidate && field.getAttribute('aria-invalid') === 'true') {
+      validateField(field);
+    }
+  };
+
+  form.addEventListener('input', revalidate);
+  form.addEventListener('change', revalidate);
+};
+
+const orderForm = document.querySelector('[data-order-form]');
+const orderPreview = document.querySelector('[data-order-preview]');
+const orderJson = document.querySelector('[data-order-json]');
+
+if (orderForm && orderPreview && orderJson) {
+  const { username, phone } = orderForm.elements;
+  const status = orderForm.querySelector('[data-form-status]');
+
+  // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity()
+  const checkCustomRules = () => {
+    const normalizedName = username.value.trim().toLowerCase();
+    const forbiddenNames = ['тест', 'test', 'admin', 'админ'];
+
+    if (username.value !== '' && normalizedName.length < 2) {
+      username.setCustomValidity('Имя не может состоять только из пробелов');
+    } else if (forbiddenNames.includes(normalizedName)) {
+      username.setCustomValidity('Укажите настоящее имя');
+      
+    } else {
+      username.setCustomValidity('');
+    }
+
+    const digitsOnly = phone.value.replace(/\D/g, '');
+    if (phone.value.trim() !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+      phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
+    } else {
+      phone.setCustomValidity('');
+    }
+  };
+
+  const collectOrder = (submitter) => {
+    const formData = new FormData(orderForm);
+
+    return {
+      username: String(formData.get('username') || '').trim(),
+      phone: String(formData.get('phone') || '').trim(),
+      discount: formData.has('discount'),
+      agreement: formData.has('agreement'),
+      orderType: submitter ? submitter.value : 'online',
+    };
+  };
+
+  orderForm.addEventListener('input', checkCustomRules);
+  enableLiveValidation(orderForm);
+
+  orderForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    checkCustomRules();
+
+    const firstInvalid = validateForm(orderForm);
+
+    if (firstInvalid) {
+      if (status) status.textContent = '';
+      orderPreview.hidden = true;
+      firstInvalid.focus();
+      return;
+    }
+
+    orderJson.textContent = JSON.stringify(collectOrder(event.submitter), null, 2);
+    orderPreview.hidden = false;
+    if (status) {
+      status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+    }
+  });
+}
