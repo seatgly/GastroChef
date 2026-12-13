@@ -355,8 +355,12 @@ if (orderForm && orderPreview && orderJson) {
       username.setCustomValidity('');
     }
 
-    const digitsOnly = phone.value.replace(/\D/g, '');
-    if (phone.value.trim() !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+    const trimmedPhone = phone.value.trim();
+    const digitsOnly = trimmedPhone.replace(/\D/g, '');
+
+    if (phone.value !== '' && trimmedPhone === '') {
+      phone.setCustomValidity('Заполните это поле');
+    } else if (trimmedPhone !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
       phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
     } else {
       phone.setCustomValidity('');
