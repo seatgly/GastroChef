@@ -15,14 +15,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Читаем тело запроса (JSON из php://input или FormData из $_POST)
+// Читаем тело запроса (JSON-объект из php://input или FormData из $_POST)
 $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 if (stripos($contentType, 'application/json') !== false) {
     $rawBody = file_get_contents('php://input');
     $input = json_decode($rawBody ?: '', true);
-    if (!is_array($input)) {
+    if (!is_array($input) || array_is_list($input)) {
         http_response_code(400);
-        echo json_encode(['error' => 'Некорректный формат JSON.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['error' => 'Ожидается JSON-объект.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 } else {
@@ -33,7 +33,8 @@ $username = trim((string) ($input['username'] ?? ''));
 $phone = trim((string) ($input['phone'] ?? ''));
 $discount = filter_var($input['discount'] ?? false, FILTER_VALIDATE_BOOLEAN);
 $agreement = filter_var($input['agreement'] ?? false, FILTER_VALIDATE_BOOLEAN);
-$orderType = (string) ($input['orderType'] ?? $input['order_type'] ?? 'online');
+$rawOrderType = $input['orderType'] ?? $input['order_type'] ?? 'online';
+$orderType = is_string($rawOrderType) ? trim($rawOrderType) : '';
 
 $errors = [];
 
@@ -65,7 +66,7 @@ if (!$agreement) {
 }
 
 if (!in_array($orderType, ['phone', 'online'], true)) {
-    $orderType = 'online';
+    $errors['orderType'] = 'Недопустимый тип заказа. Доступно: phone или online';
 }
 
 if (!empty($errors)) {
@@ -80,12 +81,13 @@ if (!empty($errors)) {
 try {
     $pdo = db();
 
-    // 4. Серверное правило (известно только серверу):
-    // запрещаем повторную заявку с тем же номером телефона в течение 5 минут
+    // 4. Серверное правило: сравниваем номера в едином цифровом формате (без скобок, дефисов, пробелов и +)
     $checkStmt = $pdo->prepare(
-        'SELECT COUNT(*) FROM orders WHERE phone = :phone AND created_at >= (NOW() - INTERVAL 5 MINUTE)'
+        "SELECT COUNT(*) FROM orders
+         WHERE REGEXP_REPLACE(phone, '[^0-9]', '') = :digits
+           AND created_at >= (NOW() - INTERVAL 5 MINUTE)"
     );
-    $checkStmt->execute([':phone' => $phone]);
+    $checkStmt->execute([':digits' => $digitsOnly]);
 
     if ((int) $checkStmt->fetchColumn() > 0) {
         http_response_code(422);
@@ -98,7 +100,7 @@ try {
         exit;
     }
 
-    // 5. Безопасная вставка новой заявки через prepare() и execute()
+    // 5. Сохраняем заявку (в поле phone остаётся исходный читаемый формат)
     $insertStmt = $pdo->prepare(
         'INSERT INTO orders (username, phone, discount, agreement, order_type)
          VALUES (:username, :phone, :discount, :agreement, :order_type)'
