@@ -190,7 +190,7 @@ if (faqButtons.length > 0) {
 /* Преимущества */
 
 
-const BENEFITS_URL = 'data/advantages.json';
+const BENEFITS_URL = 'api/advantages.php';
 
 const fetchBenefits = async () => {
   const response = await fetch(BENEFITS_URL);
@@ -337,11 +337,77 @@ const orderForm = document.querySelector('[data-order-form]');
 const orderPreview = document.querySelector('[data-order-preview]');
 const orderJson = document.querySelector('[data-order-json]');
 
+// if (orderForm && orderPreview && orderJson) {
+//   const { username, phone } = orderForm.elements;
+//   const status = orderForm.querySelector('[data-form-status]');
+
+//   // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity()
+//   const checkCustomRules = () => {
+//     const normalizedName = username.value.trim().toLowerCase();
+//     const forbiddenNames = ['тест', 'test', 'admin', 'админ'];
+
+//     if (username.value !== '' && normalizedName.length < 2) {
+//       username.setCustomValidity('Имя не может состоять только из пробелов');
+//     } else if (forbiddenNames.includes(normalizedName)) {
+//       username.setCustomValidity('Укажите настоящее имя');
+      
+//     } else {
+//       username.setCustomValidity('');
+//     }
+
+//     const trimmedPhone = phone.value.trim();
+//     const digitsOnly = trimmedPhone.replace(/\D/g, '');
+
+//     if (phone.value !== '' && trimmedPhone === '') {
+//       phone.setCustomValidity('Заполните это поле');
+//     } else if (trimmedPhone !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+//       phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
+//     } else {
+//       phone.setCustomValidity('');
+//     }
+//   };
+
+//   const collectOrder = (submitter) => {
+//     const formData = new FormData(orderForm);
+
+//     return {
+//       username: String(formData.get('username') || '').trim(),
+//       phone: String(formData.get('phone') || '').trim(),
+//       discount: formData.has('discount'),
+//       agreement: formData.has('agreement'),
+//       orderType: submitter ? submitter.value : 'online',
+//     };
+//   };
+
+//   orderForm.addEventListener('input', checkCustomRules);
+//   enableLiveValidation(orderForm);
+
+//   orderForm.addEventListener('submit', (event) => {
+//     event.preventDefault();
+//     checkCustomRules();
+
+//     const firstInvalid = validateForm(orderForm);
+
+//     if (firstInvalid) {
+//       if (status) status.textContent = '';
+//       orderPreview.hidden = true;
+//       firstInvalid.focus();
+//       return;
+//     }
+
+//     orderJson.textContent = JSON.stringify(collectOrder(event.submitter), null, 2);
+//     orderPreview.hidden = false;
+//     if (status) {
+//       status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+//     }
+//   });
+// }
 if (orderForm && orderPreview && orderJson) {
   const { username, phone } = orderForm.elements;
   const status = orderForm.querySelector('[data-form-status]');
+  const submitButtons = Array.from(orderForm.querySelectorAll('button[type="submit"]'));
+  let isSending = false;
 
-  // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity()
   const checkCustomRules = () => {
     const normalizedName = username.value.trim().toLowerCase();
     const forbiddenNames = ['тест', 'test', 'admin', 'админ'];
@@ -350,7 +416,6 @@ if (orderForm && orderPreview && orderJson) {
       username.setCustomValidity('Имя не может состоять только из пробелов');
     } else if (forbiddenNames.includes(normalizedName)) {
       username.setCustomValidity('Укажите настоящее имя');
-      
     } else {
       username.setCustomValidity('');
     }
@@ -367,6 +432,29 @@ if (orderForm && orderPreview && orderJson) {
     }
   };
 
+  const applyServerErrors = (errors) => {
+    let firstInvalid = null;
+
+    Object.entries(errors).forEach(([fieldName, message]) => {
+      const field = orderForm.elements[fieldName];
+      if (!field) return;
+
+      const errorEl = field.closest('[data-field]')?.querySelector('[data-error]');
+      if (errorEl) {
+        errorEl.textContent = String(message);
+      }
+
+      field.setAttribute('aria-invalid', 'true');
+      if (!firstInvalid) {
+        firstInvalid = field;
+      }
+    });
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+    }
+  };
+
   const collectOrder = (submitter) => {
     const formData = new FormData(orderForm);
 
@@ -379,13 +467,21 @@ if (orderForm && orderPreview && orderJson) {
     };
   };
 
+  const setSubmittingState = (loading) => {
+    isSending = loading;
+    submitButtons.forEach((btn) => {
+      btn.disabled = loading;
+    });
+  };
+
   orderForm.addEventListener('input', checkCustomRules);
   enableLiveValidation(orderForm);
 
-  orderForm.addEventListener('submit', (event) => {
+  orderForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    checkCustomRules();
+    if (isSending) return;
 
+    checkCustomRules();
     const firstInvalid = validateForm(orderForm);
 
     if (firstInvalid) {
@@ -395,10 +491,51 @@ if (orderForm && orderPreview && orderJson) {
       return;
     }
 
-    orderJson.textContent = JSON.stringify(collectOrder(event.submitter), null, 2);
-    orderPreview.hidden = false;
+    const payload = collectOrder(event.submitter);
+    setSubmittingState(true);
     if (status) {
-      status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+      status.textContent = 'Отправляем заявку…';
+    }
+
+    try {
+      const response = await fetch('api/orders.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json();
+
+      if (response.status === 422 && result.errors) {
+        orderPreview.hidden = true;
+        if (status) {
+          status.textContent = result.error || 'Исправьте ошибки в форме.';
+        }
+        applyServerErrors(result.errors);
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(result.error || `Ошибка сервера: ${response.status}`);
+      }
+
+      // Успешное сохранение (201 Created)
+      orderJson.textContent = JSON.stringify(result, null, 2);
+      orderPreview.hidden = false;
+      if (status) {
+        status.textContent = `Заявка №${result.id} успешно сохранена в базу данных!`;
+      }
+      orderForm.reset();
+    } catch (error) {
+      console.error('Ошибка отправки заказа:', error);
+      // При сбое сети или 500 введённые данные в форме сохраняются (reset не вызывается)
+      if (status) {
+        status.textContent = error.message || 'Не удалось отправить заявку. Проверьте соединение и попробуйте снова.'
+}
+    } finally {
+      setSubmittingState(false);
     }
   });
-}
+};
