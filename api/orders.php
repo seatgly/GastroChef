@@ -29,8 +29,8 @@ if (stripos($contentType, 'application/json') !== false) {
     $input = $_POST;
 }
 
-$username = trim((string) ($input['username'] ?? ''));
-$phone = trim((string) ($input['phone'] ?? ''));
+$rawUsername = $input['username'] ?? '';
+$rawPhone = $input['phone'] ?? '';
 $discount = filter_var($input['discount'] ?? false, FILTER_VALIDATE_BOOLEAN);
 $agreement = filter_var($input['agreement'] ?? false, FILTER_VALIDATE_BOOLEAN);
 $rawOrderType = $input['orderType'] ?? $input['order_type'] ?? 'online';
@@ -38,27 +38,42 @@ $orderType = is_string($rawOrderType) ? trim($rawOrderType) : '';
 
 $errors = [];
 
-// 1. Проверка имени
-$normalizedName = mb_strtolower($username, 'UTF-8');
-$forbiddenNames = ['тест', 'test', 'admin', 'админ'];
+// 1. Проверка типа и значения имени
+if (!is_string($rawUsername)) {
+    $errors['username'] = 'Имя должно быть строкой';
+    $username = '';
+} else {
+    $username = trim($rawUsername);
+    $normalizedName = mb_strtolower($username, 'UTF-8');
+    $forbiddenNames = ['тест', 'test', 'admin', 'админ'];
 
-if ($username === '') {
-    $errors['username'] = 'Заполните это поле';
-} elseif (mb_strlen($username, 'UTF-8') < 2) {
-    $errors['username'] = 'Минимум 2 символа';
-} elseif (mb_strlen($username, 'UTF-8') > 80) {
-    $errors['username'] = 'Максимум 80 символов';
-} elseif (in_array($normalizedName, $forbiddenNames, true)) {
-    $errors['username'] = 'Укажите настоящее имя';
+    if ($username === '') {
+        $errors['username'] = 'Заполните это поле';
+    } elseif (mb_strlen($username, 'UTF-8') < 2) {
+        $errors['username'] = 'Минимум 2 символа';
+    } elseif (mb_strlen($username, 'UTF-8') > 80) {
+        $errors['username'] = 'Максимум 80 символов';
+    } elseif (in_array($normalizedName, $forbiddenNames, true)) {
+        $errors['username'] = 'Укажите настоящее имя';
+    }
 }
 
-// 2. Проверка номера телефона
-$digitsOnly = preg_replace('/\D/', '', $phone) ?? '';
-if ($phone === '') {
-    $errors['phone'] = 'Заполните это поле';
-} elseif (!preg_match('/^\+?[0-9\s\-\(\)]{10,18}$/', $phone) || strlen($digitsOnly) < 10 || strlen($digitsOnly) > 15) {
-    $errors['phone'] = 'Номер телефона должен содержать от 10 до 15 цифр';
+// 2. Проверка типа и значения номера телефона
+if (!is_string($rawPhone)) {
+    $errors['phone'] = 'Номер телефона должен быть строкой';
+    $phone = '';
+    $digitsOnly = '';
+} else {
+    $phone = trim($rawPhone);
+    $digitsOnly = preg_replace('/\D/', '', $phone) ?? '';
+
+    if ($phone === '') {
+        $errors['phone'] = 'Заполните это поле';
+    } elseif (!preg_match('/^\+?[0-9\s\-\(\)]{10,18}$/', $phone) || strlen($digitsOnly) < 10 || strlen($digitsOnly) > 15) {
+        $errors['phone'] = 'Номер телефона должен содержать от 10 до 15 цифр';
+    }
 }
+
 
 // 3. Проверка согласия и типа заказа
 if (!$agreement) {
