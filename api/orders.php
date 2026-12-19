@@ -2,32 +2,10 @@
 
 declare(strict_types=1);
 
-ini_set('display_errors', '0');
-error_reporting(E_ALL);
+require_once __DIR__ . '/../server/auth.php';
 
-header('Content-Type: application/json; charset=utf-8');
-
-require_once __DIR__ . '/../server/db.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Метод не поддерживается. Используйте POST.'], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// Читаем тело запроса (JSON-объект из php://input или FormData из $_POST)
-$contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-if (stripos($contentType, 'application/json') !== false) {
-    $rawBody = file_get_contents('php://input');
-    $input = json_decode($rawBody ?: '', true);
-    if (!is_array($input) || array_is_list($input)) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Ожидается JSON-объект.'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-} else {
-    $input = $_POST;
-}
+$author = start_request('POST', true);
+$input = request_data();
 
 $rawUsername = $input['username'] ?? '';
 $rawPhone = $input['phone'] ?? '';
@@ -117,11 +95,12 @@ try {
 
     // 5. Сохраняем заявку (в поле phone остаётся исходный читаемый формат)
     $insertStmt = $pdo->prepare(
-        'INSERT INTO orders (username, phone, discount, agreement, order_type)
-         VALUES (:username, :phone, :discount, :agreement, :order_type)'
+        'INSERT INTO orders (user_id, username, phone, discount, agreement, order_type)
+         VALUES (:user_id, :username, :phone, :discount, :agreement, :order_type)'
     );
 
     $insertStmt->execute([
+        ':user_id' => $author['id'],
         ':username' => $username,
         ':phone' => $phone,
         ':discount' => $discount ? 1 : 0,
