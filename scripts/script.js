@@ -337,71 +337,6 @@ const orderForm = document.querySelector('[data-order-form]');
 const orderPreview = document.querySelector('[data-order-preview]');
 const orderJson = document.querySelector('[data-order-json]');
 
-// if (orderForm && orderPreview && orderJson) {
-//   const { username, phone } = orderForm.elements;
-//   const status = orderForm.querySelector('[data-form-status]');
-
-//   // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity()
-//   const checkCustomRules = () => {
-//     const normalizedName = username.value.trim().toLowerCase();
-//     const forbiddenNames = ['тест', 'test', 'admin', 'админ'];
-
-//     if (username.value !== '' && normalizedName.length < 2) {
-//       username.setCustomValidity('Имя не может состоять только из пробелов');
-//     } else if (forbiddenNames.includes(normalizedName)) {
-//       username.setCustomValidity('Укажите настоящее имя');
-      
-//     } else {
-//       username.setCustomValidity('');
-//     }
-
-//     const trimmedPhone = phone.value.trim();
-//     const digitsOnly = trimmedPhone.replace(/\D/g, '');
-
-//     if (phone.value !== '' && trimmedPhone === '') {
-//       phone.setCustomValidity('Заполните это поле');
-//     } else if (trimmedPhone !== '' && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
-//       phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
-//     } else {
-//       phone.setCustomValidity('');
-//     }
-//   };
-
-//   const collectOrder = (submitter) => {
-//     const formData = new FormData(orderForm);
-
-//     return {
-//       username: String(formData.get('username') || '').trim(),
-//       phone: String(formData.get('phone') || '').trim(),
-//       discount: formData.has('discount'),
-//       agreement: formData.has('agreement'),
-//       orderType: submitter ? submitter.value : 'online',
-//     };
-//   };
-
-//   orderForm.addEventListener('input', checkCustomRules);
-//   enableLiveValidation(orderForm);
-
-//   orderForm.addEventListener('submit', (event) => {
-//     event.preventDefault();
-//     checkCustomRules();
-
-//     const firstInvalid = validateForm(orderForm);
-
-//     if (firstInvalid) {
-//       if (status) status.textContent = '';
-//       orderPreview.hidden = true;
-//       firstInvalid.focus();
-//       return;
-//     }
-
-//     orderJson.textContent = JSON.stringify(collectOrder(event.submitter), null, 2);
-//     orderPreview.hidden = false;
-//     if (status) {
-//       status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
-//     }
-//   });
-// }
 if (orderForm && orderPreview && orderJson) {
   const { username, phone } = orderForm.elements;
   const status = orderForm.querySelector('[data-form-status]');
@@ -429,29 +364,6 @@ if (orderForm && orderPreview && orderJson) {
       phone.setCustomValidity('Номер телефона должен содержать от 10 до 15 цифр');
     } else {
       phone.setCustomValidity('');
-    }
-  };
-
-  const applyServerErrors = (errors) => {
-    let firstInvalid = null;
-
-    Object.entries(errors).forEach(([fieldName, message]) => {
-      const field = orderForm.elements[fieldName];
-      if (!field) return;
-
-      const errorEl = field.closest('[data-field]')?.querySelector('[data-error]');
-      if (errorEl) {
-        errorEl.textContent = String(message);
-      }
-
-      field.setAttribute('aria-invalid', 'true');
-      if (!firstInvalid) {
-        firstInvalid = field;
-      }
-    });
-
-    if (firstInvalid) {
-      firstInvalid.focus();
     }
   };
 
@@ -492,28 +404,23 @@ if (orderForm && orderPreview && orderJson) {
     }
 
     const payload = collectOrder(event.submitter);
+    const authorId = currentUser?.id;
     setSubmittingState(true);
     if (status) {
       status.textContent = 'Отправляем заявку…';
     }
 
     try {
-      const response = await fetch('api/orders.php', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-
+      const response = await post('orders', payload);
       const result = await response.json();
+      if (authorId !== currentUser?.id) return;
 
       if (response.status === 422 && result.errors) {
         orderPreview.hidden = true;
         if (status) {
           status.textContent = result.error || 'Исправьте ошибки в форме.';
         }
-        applyServerErrors(result.errors);
+        showErrors(orderForm, result.errors);
         return;
       }
 
@@ -528,14 +435,170 @@ if (orderForm && orderPreview && orderJson) {
         status.textContent = `Заявка №${result.id} успешно сохранена в базу данных!`;
       }
       orderForm.reset();
+      orderForm.querySelector('[data-order-login]').value = currentUser?.login || '';
     } catch (error) {
-      console.error('Ошибка отправки заказа:', error);
+      if (authorId !== currentUser?.id) return;
+      orderPreview.hidden = true;
       // При сбое сети или 500 введённые данные в форме сохраняются (reset не вызывается)
       if (status) {
-        status.textContent = error.message || 'Не удалось отправить заявку. Проверьте соединение и попробуйте снова.'
-}
+        status.textContent = error.message || 'Не удалось отправить заявку. Проверьте соединение и попробуйте снова.';
+      }
     } finally {
       setSubmittingState(false);
     }
   });
+}
+
+const dialog = document.querySelector('[data-auth-modal]');
+const loginForm = document.querySelector('[data-login-form]');
+const registerForm = document.querySelector('[data-register-form]');
+const logout = document.querySelector('[data-logout-btn]');
+const sessionStatus = document.querySelector('[data-session-status]');
+let csrf = '';
+let currentUser = null;
+
+function showErrors(form, errors) {
+  let first;
+  for (const [name, message] of Object.entries(errors)) {
+    const field = form.elements.namedItem(name);
+    if (!field?.closest) continue;
+    const output = field.closest('[data-field]')?.querySelector('[data-error]');
+    if (output) output.textContent = message;
+    field.setAttribute('aria-invalid', 'true');
+    first ??= field;
+  }
+  first?.focus();
+}
+
+function renderSession({ user, csrf: token }) {
+  if (currentUser && currentUser.id !== user?.id) {
+    orderForm.reset();
+    orderForm.querySelectorAll('input').forEach(field => {
+      field.setCustomValidity('');
+      field.removeAttribute('aria-invalid');
+    });
+    orderForm.querySelectorAll('[data-error], [data-form-status]').forEach(el => {
+      el.textContent = '';
+    });
+  }
+  csrf = token || '';
+  currentUser = user;
+  document.querySelector('[data-auth-user]').hidden = !user;
+  document.querySelector('[data-auth-guest]').hidden = !!user;
+  document.querySelector('[data-auth-login]').textContent = user?.login || '';
+  document.querySelector('[data-order-guest-notice]').hidden = !!user;
+  orderForm.hidden = !user;
+  orderForm.querySelector('[data-order-login]').value = user?.login || '';
+  orderPreview.hidden = true;
+  orderJson.textContent = '';
+  sessionStatus.textContent = '';
+}
+
+async function refreshSession() {
+  const response = await fetch('api/session.php', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Не удалось проверить вход. Попробуйте позже.');
+  renderSession(await response.json());
+}
+
+async function post(action, data) {
+  if (!csrf) await refreshSession();
+  const response = await fetch('api/' + action + '.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: JSON.stringify(data),
+  });
+  if (response.status === 403 || (response.status === 401 && action !== 'login')) {
+    await refreshSession();
+    sessionStatus.textContent = 'Сессия изменилась. Проверьте вход перед повторной отправкой.';
+  }
+  return response;
+}
+
+function switchView(view) {
+  for (const panel of dialog.querySelectorAll('[data-auth-view]')) {
+    panel.hidden = panel.dataset.authView !== view;
+    panel.querySelector('[role="alert"]').textContent = '';
+    if (!panel.hidden) {
+      dialog.setAttribute('aria-labelledby', panel.querySelector('h2').id);
+      panel.querySelector('input').focus();
+    }
+  }
+}
+
+document.querySelectorAll('[data-open-auth]').forEach(button => {
+  button.addEventListener('click', () => {
+    dialog.showModal();
+    switchView('login');
+  });
+});
+dialog.querySelector('[data-close-auth]').onclick = () => dialog.close();
+dialog.querySelectorAll('[data-switch-auth]').forEach(button => {
+  button.onclick = () => switchView(button.dataset.switchAuth);
+});
+const toggle = dialog.querySelector('[data-toggle-password]');
+toggle.onchange = () => {
+  loginForm.elements.password.type = toggle.checked ? 'text' : 'password';
 };
+dialog.onclose = () => {
+  loginForm.reset();
+  registerForm.reset();
+  toggle.onchange();
+  dialog.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+  dialog.querySelectorAll('[data-error]').forEach(el => { el.textContent = ''; });
+};
+
+for (const form of [loginForm, registerForm]) {
+  const status = form.querySelector('[role="alert"]');
+  const submit = form.querySelector('[type="submit"]');
+  enableLiveValidation(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    status.textContent = '';
+    const invalid = validateForm(form);
+    if (invalid) return invalid.focus();
+    submit.disabled = true;
+    try {
+      const data = Object.fromEntries(new FormData(form));
+      const response = await post(form === loginForm ? 'login' : 'register', data);
+      const result = await response.json();
+      if (!response.ok) {
+        status.textContent = result.error;
+        showErrors(form, result.errors || {});
+      } else if (form === registerForm) {
+        form.reset();
+        switchView('login');
+        loginForm.elements.login.value = data.login;
+        loginForm.elements.password.value = '';
+        loginForm.querySelector('[role="alert"]').textContent = result.message;
+        loginForm.elements.password.focus();
+      } else {
+        renderSession(result);
+        dialog.close();
+        orderForm.elements.username.focus();
+      }
+    } catch {
+      status.textContent = 'Не удалось связаться с сервером. Повторите попытку.';
+    } finally {
+      submit.disabled = false;
+    }
+  };
+}
+
+logout.onclick = async () => {
+  if (logout.disabled) return;
+  logout.disabled = true;
+  try {
+    const response = await post('logout', {});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    renderSession(result);
+    document.querySelector('[data-open-auth]').focus();
+  } catch (error) {
+    sessionStatus.textContent = error.message;
+  } finally {
+    logout.disabled = false;
+  }
+};
+
+refreshSession().catch(error => { sessionStatus.textContent = error.message; });

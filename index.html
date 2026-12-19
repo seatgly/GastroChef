@@ -23,6 +23,7 @@
             <a class="header__logo" href="index.html">
                 <img src="assets/images/logo.png" alt="Gastro Chef">
             </a>
+
             <div class="header__center">
                 <nav class="header__nav">
                     <ul class="header__list">
@@ -33,15 +34,31 @@
                         <li class="header__item"><a class="header__link" href="blog.html">Блог</a></li>
                     </ul>
                 </nav>
-                <div class="header__lang">
-                    <a class="header__lang-link header__lang-link--active" href="ru">RU</a>
-                    <a class="header__lang-link" href="ua">UA</a>
-                    <a class="header__lang-link" href="en">EN</a>
+
+                <div class="header__sub">
+                    <div class="header__lang">
+                        <a class="header__lang-link header__lang-link--active" href="ru">RU</a>
+                        <a class="header__lang-link" href="ua">UA</a>
+                        <a class="header__lang-link" href="en">EN</a>
+                    </div>
+                    <a class="header__phone" href="tel:+380689494919">+38 (068) 949-49-19</a>
                 </div>
             </div>
-            <a class="header__phone" href="tel:+380689494919">+38 (068) 949-49-19</a>
-    </div>
+
+            <div class="header__auth" data-auth-bar>
+                <p role="status" data-session-status></p>
+                <div class="header__auth-guest" data-auth-guest>
+                    <button type="button" class="header__auth-btn" data-open-auth>Войти / Регистрация</button>
+                </div>
+
+                <div class="header__auth-user" data-auth-user hidden>
+                    <span class="header__auth-login" data-auth-login></span>
+                    <button type="button" class="header__auth-btn" data-logout-btn>Выйти</button>
+                </div>
+            </div>
+        </div>
     </header>
+
     <main>
         <aside class="filters">
         <ul class="filters__list">
@@ -144,10 +161,10 @@
                         <img class="benefits__icon" src="" alt="">
                         <h3 class="benefits__text"></h3>
                     </li>
-                        
+
                 </template>
            </ul>
-        
+
         </section>
 
         <section class="programs container">
@@ -194,7 +211,7 @@
                             <li class="week-tabs__item"><button class="week-tabs__button" type="button">СБ</button></li>
                             <li class="week-tabs__item"><button class="week-tabs__button" type="button">ВС</button></li>
                         </ul>
-                        
+
                         <ul class="meal-plan">
                             <li class="meal-plan__item">
                                 <div class="meal-plan__head">
@@ -266,18 +283,14 @@
                                     <span class="meal-plan__weight">150гр</span>
                                 </div>
                             </li>
-                            
+
                         </ul>
 
 
                     </div>
                 </div>
 
-
-        
             </section>
-            
-
 
         </section>
 
@@ -296,20 +309,34 @@
         </section>
 
         <div class="order-faq container">
-                    <section class="order" aria-label="Оформление заказа" id="order">
+
+            <section class="order" aria-label="Оформление заказа" id="order">
                 <h2 class="order__title">Оформить заказ</h2>
                 <p class="order__text">Обсудите все детали заказа по телефону или сами укажите все подробности онлайн</p>
-                <form class="form" action="#" method="POST" novalidate data-order-form>
-                    
+
+                <!-- Плашка для неавторизованного пользователя -->
+                <div class="order__guest-notice" data-order-guest-notice>
+                    <p class="order__auth-text">Оформление заказа доступно только авторизованным пользователям.</p>
+                    <button class="btn order__auth-btn" type="button" data-open-auth>Войти или зарегистрироваться</button>
+                </div>
+
+                <!-- Форма заказа (скрыта, пока пользователь не вошёл) -->
+                <form class="form" action="#" method="POST" novalidate data-order-form hidden>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="user_login">Ваш аккаунт (логин)</label>
+                        <input class="form__input" type="text" id="user_login" name="login" readonly data-order-login>
+                    </div>
+
                     <div class="form__field" data-field>
                         <label class="form__label" for="user_name">Имя</label>
-                        <input class="form__input" type="text" id="user_name" name="username" placeholder="Иван" autocomplete="name" minlength="2" required aria-describedby="error-username">
+                        <input class="form__input" type="text" id="user_name" name="username" maxlength="80" placeholder="Иван" autocomplete="name" minlength="2" required aria-describedby="error-username">
                         <span class="form__error" id="error-username" data-error aria-live="polite"></span>
                     </div>
 
                     <div class="form__field" data-field>
                         <label class="form__label" for="user_phone">Номер телефона</label>
-                        <input class="form__input" type="tel" id="user_phone" name="phone" placeholder="+38 (097) 214-06-32" autocomplete="tel" pattern="^\+?[0-9\s\-\(\)]{10,18}$" data-pattern-message="Используйте цифры, пробелы, скобки, дефис или знак +" required aria-describedby="error-phone">
+                        <input class="form__input" type="tel" id="user_phone" name="phone" autocomplete="tel" required maxlength="19" aria-describedby="error-phone">
                         <span class="form__error" id="error-phone" data-error aria-live="polite"></span>
                     </div>
 
@@ -342,13 +369,9 @@
                 </div>
             </section>
 
-
-
-
-
             <section class="faq" aria-label="Часто задаваемые вопросы">
                 <h2 class="faq__title">Часто задаваемые вопросы</h2>
-                
+
                 <ul class="faq__list">
                     <li class="faq__item">
                         <button class="faq__button" type="button" aria-expanded="false">Как осуществляется доставка правильного питания?</button>
@@ -446,6 +469,92 @@
             </nav>
         </div>
     </footer>
+
+
+    <dialog class="auth-modal__dialog" data-auth-modal aria-labelledby="authModalTitle">
+
+            <button type="button" class="auth-modal__close" data-close-auth aria-label="Закрыть">Закрыть</button>
+
+            <!-- Блок Входа -->
+            <div data-auth-view="login">
+                <h2 class="auth-modal__title" id="authModalTitle">Вход</h2>
+
+                <form class="form auth-modal__form" method="post" data-login-form novalidate>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="login_username">Логин</label>
+                        <input class="form__input" type="text" id="login_username" name="login" autocomplete="username" required aria-describedby="error-login-username">
+                        <span class="form__error" id="error-login-username" data-error aria-live="polite"></span>
+                    </div>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="login_password">Пароль</label>
+                        <input class="form__input" type="password" id="login_password" name="password" autocomplete="current-password" required aria-describedby="error-login-password">
+                        <label class="form__option auth-modal__toggle-pass">
+                            <input class="form__checkbox" type="checkbox" data-toggle-password="login_password">
+                            <span>Показать пароль</span>
+                        </label>
+                        <span class="form__error" id="error-login-password" data-error aria-live="polite"></span>
+                    </div>
+
+                    <p class="form__status" data-login-status role="alert" aria-live="polite"></p>
+
+                    <div class="auth-modal__actions">
+                        <button class="btn" type="submit" data-login-submit>Войти</button>
+                        <button class="auth-modal__switch" type="button" data-switch-auth="register">У меня еще нет аккаунта</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Блок Регистрации -->
+            <div data-auth-view="register" hidden>
+                <h2 class="auth-modal__title" id="registerTitle">Регистрация</h2>
+
+                <form class="form auth-modal__form" method="post" data-register-form novalidate>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="reg_name">Имя</label>
+                        <input class="form__input" type="text" id="reg_name" name="name" autocomplete="name" minlength="2" maxlength="80" required aria-describedby="error-reg-name">
+                        <small class="form__hint">От 2 до 80 символов</small>
+                        <span class="form__error" id="error-reg-name" data-error aria-live="polite"></span>
+                    </div>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="reg_username">Логин</label>
+                        <input class="form__input" type="text" id="reg_username" name="login" autocomplete="username" minlength="3" maxlength="32" pattern="^[a-zA-Z0-9_\-]{3,32}$" required aria-describedby="error-reg-username">
+                        <small class="form__hint">От 3 до 32 символов: латинские буквы, цифры, «-» и «_»</small>
+                        <span class="form__error" id="error-reg-username" data-error aria-live="polite"></span>
+                    </div>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="reg_email">Email</label>
+                        <input class="form__input" type="email" id="reg_email" name="email" maxlength="254" autocomplete="email" required aria-describedby="error-reg-email">
+                        <span class="form__error" id="error-reg-email" data-error aria-live="polite"></span>
+                    </div>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="reg_password">Пароль</label>
+                        <input class="form__input" type="password" id="reg_password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="error-reg-password">
+                        <small class="form__hint">Минимум 12 символов, максимум 72 байта UTF-8</small>
+                        <span class="form__error" id="error-reg-password" data-error aria-live="polite"></span>
+                    </div>
+
+                    <div class="form__field" data-field>
+                        <label class="form__label" for="reg_password_confirm">Повторите пароль</label>
+                        <input class="form__input" type="password" id="reg_password_confirm" name="password_confirm" autocomplete="new-password" minlength="12" required aria-describedby="error-reg-confirm">
+                        <span class="form__error" id="error-reg-confirm" data-error aria-live="polite"></span>
+                    </div>
+
+                    <p class="form__status" data-register-status role="alert" aria-live="polite"></p>
+
+                    <div class="auth-modal__actions">
+                        <button class="btn" type="submit" data-register-submit>Зарегистрироваться</button>
+                        <button class="auth-modal__switch" type="button" data-switch-auth="login">У меня уже есть аккаунт</button>
+                    </div>
+                </form>
+            </div>
+    </dialog>
+
 </body>
 
 </html>
