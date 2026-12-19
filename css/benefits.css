@@ -1,5 +1,5 @@
 .benefits {
-  padding: 370px 16px 130px;
+  padding: 130px 16px;
 }
 
 
@@ -53,8 +53,8 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1360px) {
   .benefits {
-    padding: var(--space-2xl, 80px) 16px;
+    padding: clamp(32px, 6vw, 80px) 16px 48px;
   }
 }
