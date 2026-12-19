@@ -24,7 +24,11 @@
                 <img src="assets/images/logo.png" alt="Gastro Chef">
             </a>
 
-            <div class="header__center">
+            <button class="header__toggle" type="button" aria-controls="header-menu"
+                    aria-label="Меню" aria-expanded="false" hidden>
+                <span aria-hidden="true"></span>
+            </button>
+            <div class="header__center" id="header-menu">
                 <nav class="header__nav">
                     <ul class="header__list">
                         <li class="header__item"><a class="header__link" href="programs.html">Программы питания</a></li>
@@ -362,11 +366,6 @@
 
                     <p class="form__status" data-form-status aria-live="polite"></p>
                 </form>
-
-                <div class="form__preview" data-order-preview hidden>
-                    <h3 class="form__preview-title">Данные заказа (JSON)</h3>
-                    <pre class="form__preview-code" data-order-json></pre>
-                </div>
             </section>
 
             <section class="faq" aria-label="Часто задаваемые вопросы">

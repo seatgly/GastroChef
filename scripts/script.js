@@ -334,10 +334,8 @@ const enableLiveValidation = (form) => {
 };
 
 const orderForm = document.querySelector('[data-order-form]');
-const orderPreview = document.querySelector('[data-order-preview]');
-const orderJson = document.querySelector('[data-order-json]');
 
-if (orderForm && orderPreview && orderJson) {
+if (orderForm) {
   const { username, phone } = orderForm.elements;
   const status = orderForm.querySelector('[data-form-status]');
   const submitButtons = Array.from(orderForm.querySelectorAll('button[type="submit"]'));
@@ -398,7 +396,6 @@ if (orderForm && orderPreview && orderJson) {
 
     if (firstInvalid) {
       if (status) status.textContent = '';
-      orderPreview.hidden = true;
       firstInvalid.focus();
       return;
     }
@@ -416,7 +413,6 @@ if (orderForm && orderPreview && orderJson) {
       if (authorId !== currentUser?.id) return;
 
       if (response.status === 422 && result.errors) {
-        orderPreview.hidden = true;
         if (status) {
           status.textContent = result.error || 'Исправьте ошибки в форме.';
         }
@@ -429,22 +425,42 @@ if (orderForm && orderPreview && orderJson) {
       }
 
       // Успешное сохранение (201 Created)
-      orderJson.textContent = JSON.stringify(result, null, 2);
-      orderPreview.hidden = false;
       if (status) {
-        status.textContent = `Заявка №${result.id} успешно сохранена в базу данных!`;
+        status.textContent = `Заказ №${result.id} оформлен!`;
       }
       orderForm.reset();
       orderForm.querySelector('[data-order-login]').value = currentUser?.login || '';
     } catch (error) {
       if (authorId !== currentUser?.id) return;
-      orderPreview.hidden = true;
       // При сбое сети или 500 введённые данные в форме сохраняются (reset не вызывается)
       if (status) {
         status.textContent = error.message || 'Не удалось отправить заявку. Проверьте соединение и попробуйте снова.';
       }
     } finally {
       setSubmittingState(false);
+    }
+  });
+}
+
+const menuToggle = document.querySelector('.header__toggle');
+const headerMenu = document.getElementById('header-menu');
+
+if (menuToggle && headerMenu) {
+  menuToggle.hidden = false;
+  const setMenuOpen = open => menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.addEventListener('click', () => {
+    setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+      setMenuOpen(false);
+      menuToggle.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (!menuToggle.contains(event.target) &&
+        (!headerMenu.contains(event.target) || event.target.closest('a'))) {
+      setMenuOpen(false);
     }
   });
 }
@@ -489,8 +505,6 @@ function renderSession({ user, csrf: token }) {
   document.querySelector('[data-order-guest-notice]').hidden = !!user;
   orderForm.hidden = !user;
   orderForm.querySelector('[data-order-login]').value = user?.login || '';
-  orderPreview.hidden = true;
-  orderJson.textContent = '';
   sessionStatus.textContent = '';
 }
 
