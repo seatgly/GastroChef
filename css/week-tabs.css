@@ -30,10 +30,15 @@
 }
 @media (max-width: 600px) {
   .week-tabs {
-    padding: 12px 20px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 8px;
   }
 
   .week-tabs__button {
-    font-size: 18px;
+    width: 100%;
+    min-height: 44px;
+    font-size: clamp(16px, 4.5vw, 20px);
   }
 }

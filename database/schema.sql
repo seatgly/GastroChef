@@ -1,8 +1,3 @@
--- Gastro Chef: схема базы данных.
--- Подходит для MySQL 5.7+ и MariaDB 10.3+ (OpenServer 5: phpMyAdmin -> Импорт).
---
--- Скрипт ПЕРЕСОЗДАЕТ таблицы: все добавленные заказы удалятся.
--- Порядок импорта: сначала schema.sql, затем seed.sql.
 
 SET NAMES utf8mb4;
 
@@ -14,6 +9,7 @@ USE gastro_chef;
 
 -- Сначала удаляем дочернюю таблицу, которая ссылается на справочник (advantages -> advantage_categories).
 DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS advantages;
 DROP TABLE IF EXISTS advantage_categories;
 
@@ -54,3 +50,16 @@ CREATE TABLE orders (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  login VARCHAR(32) NOT NULL UNIQUE,
+  name VARCHAR(80) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE orders
+  ADD COLUMN user_id INT UNSIGNED NULL AFTER id,
+  ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id);

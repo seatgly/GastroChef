@@ -9,13 +9,16 @@
 }
 
 .meal-plan__item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-l, 32px);
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr) auto;
+  grid-auto-flow: dense;
+  align-items: start;
+  column-gap: 24px;
 }
 
 .meal-plan__head {
-  flex: 0 0 175px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
 }
 
 .meal-plan__title {
@@ -33,28 +36,27 @@
   line-height: 22px;
 }
 
-.meal-plan__dishes {
-  flex: 1;
-  min-width: 0;
+.meal-plan__dishes,
+.meal-plan__weights {
+  display: contents;
 }
 
-.meal-plan__dish {
+.meal-plan__dish,
+.meal-plan__weight {
   margin: 0;
   font-size: 18px;
   font-weight: 300;
   line-height: 22px;
 }
 
-.meal-plan__weights {
-  flex: 0 0 55px;
-  text-align: right;
+.meal-plan__dish {
+  grid-column: 2;
+  overflow-wrap: anywhere;
 }
 
 .meal-plan__weight {
-  display: block;
-  font-size: 18px;
-  font-weight: 300;
-  line-height: 22px;
+  grid-column: 3;
+  text-align: right;
 }
 
 @media (max-width: 600px) {
@@ -64,11 +66,20 @@
   }
 
   .meal-plan__item {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 16px;
   }
 
   .meal-plan__head {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .meal-plan__dish {
+    grid-column: 1;
+  }
+
+  .meal-plan__weight {
+    grid-column: 2;
   }
 }

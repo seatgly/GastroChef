@@ -2,35 +2,13 @@
 
 declare(strict_types=1);
 
-ini_set('display_errors', '0');
-error_reporting(E_ALL);
+require_once __DIR__ . '/../server/auth.php';
 
-header('Content-Type: application/json; charset=utf-8');
+$author = start_request('POST', true);
+$input = request_data();
 
-require_once __DIR__ . '/../server/db.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Метод не поддерживается. Используйте POST.'], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// Читаем тело запроса (JSON-объект из php://input или FormData из $_POST)
-$contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-if (stripos($contentType, 'application/json') !== false) {
-    $rawBody = file_get_contents('php://input');
-    $input = json_decode($rawBody ?: '', true);
-    if (!is_array($input) || array_is_list($input)) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Ожидается JSON-объект.'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-} else {
-    $input = $_POST;
-}
-
-$username = trim((string) ($input['username'] ?? ''));
-$phone = trim((string) ($input['phone'] ?? ''));
+$rawUsername = $input['username'] ?? '';
+$rawPhone = $input['phone'] ?? '';
 $discount = filter_var($input['discount'] ?? false, FILTER_VALIDATE_BOOLEAN);
 $agreement = filter_var($input['agreement'] ?? false, FILTER_VALIDATE_BOOLEAN);
 $rawOrderType = $input['orderType'] ?? $input['order_type'] ?? 'online';
@@ -38,27 +16,42 @@ $orderType = is_string($rawOrderType) ? trim($rawOrderType) : '';
 
 $errors = [];
 
-// 1. Проверка имени
-$normalizedName = mb_strtolower($username, 'UTF-8');
-$forbiddenNames = ['тест', 'test', 'admin', 'админ'];
+// 1. Проверка типа и значения имени
+if (!is_string($rawUsername)) {
+    $errors['username'] = 'Имя должно быть строкой';
+    $username = '';
+} else {
+    $username = trim($rawUsername);
+    $normalizedName = mb_strtolower($username, 'UTF-8');
+    $forbiddenNames = ['тест', 'test', 'admin', 'админ'];
 
-if ($username === '') {
-    $errors['username'] = 'Заполните это поле';
-} elseif (mb_strlen($username, 'UTF-8') < 2) {
-    $errors['username'] = 'Минимум 2 символа';
-} elseif (mb_strlen($username, 'UTF-8') > 80) {
-    $errors['username'] = 'Максимум 80 символов';
-} elseif (in_array($normalizedName, $forbiddenNames, true)) {
-    $errors['username'] = 'Укажите настоящее имя';
+    if ($username === '') {
+        $errors['username'] = 'Заполните это поле';
+    } elseif (mb_strlen($username, 'UTF-8') < 2) {
+        $errors['username'] = 'Минимум 2 символа';
+    } elseif (mb_strlen($username, 'UTF-8') > 80) {
+        $errors['username'] = 'Максимум 80 символов';
+    } elseif (in_array($normalizedName, $forbiddenNames, true)) {
+        $errors['username'] = 'Укажите настоящее имя';
+    }
 }
 
-// 2. Проверка номера телефона
-$digitsOnly = preg_replace('/\D/', '', $phone) ?? '';
-if ($phone === '') {
-    $errors['phone'] = 'Заполните это поле';
-} elseif (!preg_match('/^\+?[0-9\s\-\(\)]{10,18}$/', $phone) || strlen($digitsOnly) < 10 || strlen($digitsOnly) > 15) {
-    $errors['phone'] = 'Номер телефона должен содержать от 10 до 15 цифр';
+// 2. Проверка типа и значения номера телефона
+if (!is_string($rawPhone)) {
+    $errors['phone'] = 'Номер телефона должен быть строкой';
+    $phone = '';
+    $digitsOnly = '';
+} else {
+    $phone = trim($rawPhone);
+    $digitsOnly = preg_replace('/\D/', '', $phone) ?? '';
+
+    if ($phone === '') {
+        $errors['phone'] = 'Заполните это поле';
+    } elseif (!preg_match('/^\+?[0-9\s\-\(\)]{10,18}$/', $phone) || strlen($digitsOnly) < 10 || strlen($digitsOnly) > 15) {
+        $errors['phone'] = 'Номер телефона должен содержать от 10 до 15 цифр';
+    }
 }
+
 
 // 3. Проверка согласия и типа заказа
 if (!$agreement) {
@@ -102,11 +95,12 @@ try {
 
     // 5. Сохраняем заявку (в поле phone остаётся исходный читаемый формат)
     $insertStmt = $pdo->prepare(
-        'INSERT INTO orders (username, phone, discount, agreement, order_type)
-         VALUES (:username, :phone, :discount, :agreement, :order_type)'
+        'INSERT INTO orders (user_id, username, phone, discount, agreement, order_type)
+         VALUES (:user_id, :username, :phone, :discount, :agreement, :order_type)'
     );
 
     $insertStmt->execute([
+        ':user_id' => $author['id'],
         ':username' => $username,
         ':phone' => $phone,
         ':discount' => $discount ? 1 : 0,
